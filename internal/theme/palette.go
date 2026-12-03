@@ -16,6 +16,7 @@ type Palette struct {
 	ScrollBar, ScrollBarThumb    color.Color
 
 	PaneBorder, PaneBorderFocused, PaneBorderFlash color.Color
+	PaneBorderMoving                               color.Color // pane being moved in Move mode
 	PaneTitle                                      color.Color
 
 	StatusBarFg, StatusBarBg                   color.Color
@@ -50,7 +51,8 @@ func newPalette(b baseColors) Palette {
 		ScrollBar: c(b.Muted), ScrollBarThumb: c(b.Magenta),
 
 		PaneBorder: c(b.Muted), PaneBorderFocused: c(b.Blue), PaneBorderFlash: c(b.Orange),
-		PaneTitle: c(b.Fg),
+		PaneBorderMoving: c(b.Magenta),
+		PaneTitle:        c(b.Fg),
 
 		StatusBarFg: c(b.Fg), StatusBarBg: c(b.Surface),
 		ModeNormal: c(b.Green), ModePane: c(b.Blue), ModeResize: c(b.Orange), ModeMove: c(b.Magenta),

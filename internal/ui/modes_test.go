@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/holoplot/rtp-monitor/internal/layout"
+	"github.com/holoplot/rtp-monitor/internal/theme"
 )
 
 func TestModeSwitching(t *testing.T) {
@@ -94,11 +95,41 @@ func TestResizeAndMoveModes(t *testing.T) {
 	}
 
 	h.press("esc", "ctrl+w", "m", "l")
-	if x := h.rects()[1].X; x != 60 {
-		t.Fatalf("move: pane 1 at x=%d, want 60", x)
-	}
-	h.press("tab")
 	if x := h.rects()[1].X; x != 0 {
-		t.Fatalf("swap next: pane 1 at x=%d, want 0", x)
+		t.Fatalf("selecting a target moved pane 1 to x=%d", x)
+	}
+	if h.app.moveTarget == nil || *h.app.moveTarget != 2 {
+		t.Fatalf("target = %v, want 2", h.app.moveTarget)
+	}
+	if h.app.borderColor(1) != theme.UI.PaneBorderMoving || h.app.borderColor(2) != theme.UI.PaneBorderFlash {
+		t.Fatal("moving pane or target not highlighted")
+	}
+	h.press("enter")
+	if x := h.rects()[1].X; x != 60 || h.app.mode != ModeMove || h.app.moveTarget != nil {
+		t.Fatalf("commit: pane 1 at x=%d, mode %s, target %v", h.rects()[1].X, h.app.mode.Label(), h.app.moveTarget)
+	}
+	if h.app.tree.Focus() != 1 {
+		t.Fatalf("focus = %d, want 1", h.app.tree.Focus())
+	}
+
+	h.press("tab", "tab") // target 2, then back to the moving pane: no target
+	if h.app.moveTarget != nil {
+		t.Fatalf("tab onto the moving pane left target %d", *h.app.moveTarget)
+	}
+	h.press("tab", "esc")
+	if x := h.rects()[1].X; x != 60 || h.app.mode != ModeNormal || h.app.moveTarget != nil {
+		t.Fatal("esc did not cancel the move")
+	}
+}
+
+func TestMoveTargetWalksFromTarget(t *testing.T) {
+	h := newHarness(t, 180, 41)
+	h.press("m", "m", "m", "esc", "ctrl+w", "g", "esc") // a | b | c
+	ids := h.app.tree.Panes()
+	h.app.tree.SetFocus(ids[0])
+
+	h.press("ctrl+w", "m", "l", "l", "enter")
+	if got := h.app.tree.Panes(); got[0] != ids[2] || got[1] != ids[1] || got[2] != ids[0] {
+		t.Fatalf("panes after move = %v, want ends of %v swapped", got, ids)
 	}
 }

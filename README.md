@@ -8,7 +8,7 @@ A Go application for monitoring and tracking the availability of Real-time Trans
 
 ## Features
 
-- **Tiling Terminal UI**: zellij-style panes, each bound to one stream, that you can add, move, resize, zoom and close
+- **Tiling Terminal UI**: zellij-style panes, each bound to one stream, that you can add, move, resize, zoom, arrange as a grid and close
 - **Headless Mode**: Command-line monitoring without UI for automation and logging
 - **Stream Discovery**: Discover streams via mDNS, SAP, or static SDP files
 - **Live VU Meters**: Real-time audio level visualization
@@ -141,14 +141,21 @@ suffix.
 ### Modes
 
 Keys are grouped into modes, like in zellij. The status bar at the bottom
-shows the current mode and its keys. `Esc` or `Enter` returns to Normal mode.
+shows the current mode and its keys. `Esc` or `Enter` returns to Normal mode
+(except `Enter` with a swap target selected in Move mode, see below).
 
 | Mode | Enter with | Keys |
 |---|---|---|
 | Normal | | keys go to the focused pane · `n` stream picker · `Tab` / `Shift+Tab` cycle focus · `c` copy · `q` or `Ctrl+c` quit |
-| Pane | `Ctrl+w` | `←↓↑→` / `hjkl` move focus · `x` close · `f` zoom · `t` flip split direction · `c` copy · `r` Resize mode · `m` Move mode |
+| Pane | `Ctrl+w` | `←↓↑→` / `hjkl` move focus · `x` close · `f` zoom · `t` flip split direction · `g` arrange as grid · `c` copy · `r` Resize mode · `m` Move mode |
 | Resize | `r` in Pane mode | `←↓↑→` / `hjkl` grow toward a side · `HJKL` shrink · `+` or `=` / `-` grow / shrink |
-| Move | `m` in Pane mode | `←↓↑→` / `hjkl` swap with a neighbour · `Tab` swap with the next pane |
+| Move | `m` in Pane mode | `←↓↑→` / `hjkl` select a swap target · `Tab` select the next pane · `Enter` swap the focused pane with the target |
+
+In Move mode the focused pane is the one being moved and has a magenta
+border. The arrow keys select a swap target, starting from the current target,
+so you can walk several panes away; it is shown with an orange border.
+Nothing moves until `Enter` swaps the two panes. You stay in Move mode for
+further moves, and `Esc` leaves without swapping.
 
 `Ctrl+w` also leaves any mode. The key scheme avoids zellij's and tmux's
 default bindings, so rtp-monitor runs inside either without conflicts.
@@ -164,7 +171,8 @@ last pane is closed, and stays open while no pane is open.
 - `Esc` or `n`: close the picker
 - `q`: quit
 
-New panes are placed automatically by splitting the largest pane. The picker
+New panes are placed automatically by splitting the largest pane. `g` in Pane
+mode rearranges all panes into an even grid (e.g. 3×2 for six panes). The picker
 stays open, so you can open several panes in a row.
 
 ### Other panes

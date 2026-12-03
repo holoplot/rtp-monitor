@@ -46,11 +46,11 @@ func (m Mode) Color() color.Color {
 func (m Mode) Help() string {
 	switch m {
 	case ModePane:
-		return "←↓↑→/hjkl focus · x close · f zoom · t flip · c copy · r resize · m move · esc back"
+		return "←↓↑→/hjkl focus · x close · f zoom · t flip · g grid · c copy · r resize · m move · esc back"
 	case ModeResize:
 		return "←↓↑→/hjkl grow · HJKL shrink · +/- all sides · esc back"
 	case ModeMove:
-		return "←↓↑→/hjkl swap · tab swap next · esc back"
+		return "←↓↑→/hjkl select target · tab next target · enter swap · esc back"
 	default:
 		return "n new pane · tab focus · ctrl+w pane/resize/move · c copy · q quit · shift+drag selects text"
 	}

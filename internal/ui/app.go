@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -62,6 +63,7 @@ type App struct {
 	drag          *layout.Border
 	paneDrag      *layout.PaneID // source pane while dragging its title bar
 	dropTarget    *layout.PaneID // pane under the pointer during a pane drag
+	moveTarget    *layout.PaneID // pane selected as swap target in Move mode
 	gotUpdate     bool           // a live UpdateStreamsMsg arrived
 	quitting      bool
 	closed        bool
@@ -168,8 +170,12 @@ func (a *App) handleKey(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if a.picker {
 		return a.pickerKey(k)
 	}
+	if a.mode == ModeMove && key == "enter" && a.moveTarget != nil {
+		a.commitMove()
+		return a, nil
+	}
 	if next, ok := modeSwitch(a.mode, key); ok {
-		a.mode = next
+		a.mode, a.moveTarget = next, nil
 		return a, nil
 	}
 
@@ -198,6 +204,10 @@ func (a *App) paneModeKey(key string) {
 		a.tree.ToggleZoom()
 	case "t":
 		if err := a.tree.Flip(); err != nil {
+			a.setStatus(err.Error())
+		}
+	case "g":
+		if err := a.tree.Tile(); err != nil {
 			a.setStatus(err.Error())
 		}
 	case "c":
@@ -256,14 +266,45 @@ func (a *App) resizeModeKey(key string) {
 	}
 }
 
+// moveModeKey selects the swap target for the focused pane: arrows pick the
+// neighbour of the current target (or of the focused pane), Tab the next pane
+// in tree order. Selecting the focused pane itself clears the target.
 func (a *App) moveModeKey(key string) {
+	from := a.tree.Focus()
+	if a.moveTarget != nil && a.tree.Contains(*a.moveTarget) {
+		from = *a.moveTarget
+	}
+
+	var to layout.PaneID
 	if d, ok := direction(key); ok {
-		a.tree.Swap(d)
+		id, ok := a.tree.Neighbor(from, d)
+		if !ok {
+			return
+		}
+		to = id
+	} else if key == "tab" {
+		ids := a.tree.Panes()
+		if len(ids) < 2 {
+			return
+		}
+		to = ids[(slices.Index(ids, from)+1)%len(ids)]
+	} else {
 		return
 	}
-	if key == "tab" {
-		a.tree.SwapNext()
+
+	if to == a.tree.Focus() {
+		a.moveTarget = nil
+	} else {
+		a.moveTarget = &to
 	}
+}
+
+// commitMove swaps the focused pane with the selected target. Focus follows
+// the moved pane, and Move mode stays active for further moves.
+func (a *App) commitMove() {
+	target := *a.moveTarget
+	a.moveTarget = nil
+	a.tree.SwapPanes(a.tree.Focus(), target)
 }
 
 func (a *App) closePane(id layout.PaneID) {

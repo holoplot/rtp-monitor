@@ -46,7 +46,7 @@ func (a *App) renderPane(id layout.PaneID, r layout.Rect) string {
 	}
 
 	p := a.panes[id]
-	title := lipgloss.NewStyle().Foreground(theme.UI.PaneTitle).Bold(id == a.tree.Focus())
+	title := lipgloss.NewStyle().Foreground(theme.UI.PaneTitle).Bold(id == a.tree.Focus() || a.moveTarget != nil && *a.moveTarget == id)
 
 	content := pane.Fit(p.View(r.W-2, r.H-2), r.W-2, r.H-2)
 	if p.Offline() {
@@ -93,6 +93,10 @@ func (a *App) borderColor(id layout.PaneID) color.Color {
 	switch {
 	case a.dropTarget != nil && *a.dropTarget == id:
 		return theme.UI.PaneBorderFlash
+	case a.mode == ModeMove && a.moveTarget != nil && *a.moveTarget == id:
+		return theme.UI.PaneBorderFlash
+	case a.mode == ModeMove && id == a.tree.Focus():
+		return theme.UI.PaneBorderMoving
 	case a.now().Before(a.flash[id]):
 		return theme.UI.PaneBorderFlash
 	case id == a.tree.Focus():
