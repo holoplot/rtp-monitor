@@ -50,7 +50,7 @@ func (m Mode) Help() string {
 	case ModeResize:
 		return "←↓↑→/hjkl grow · HJKL shrink · +/- all sides · esc back"
 	case ModeMove:
-		return "←↓↑→/hjkl select target · tab next target · enter swap · esc back"
+		return "←↓↑→/hjkl select target · tab next target · enter swap · shift+←↓↑→/HJKL put beside target · esc back"
 	default:
 		return "n new pane · tab focus · ctrl+w pane/resize/move · c copy · q quit · shift+drag selects text"
 	}
@@ -96,6 +96,22 @@ func direction(key string) (layout.Direction, bool) {
 		return layout.Down, true
 	}
 	return 0, false
+}
+
+// moveDirection maps Shift+arrows and HJKL to the side of the target a pane
+// is moved to in Move mode.
+func moveDirection(key string) (layout.Direction, bool) {
+	switch key {
+	case "shift+left":
+		return layout.Left, true
+	case "shift+right":
+		return layout.Right, true
+	case "shift+up":
+		return layout.Up, true
+	case "shift+down":
+		return layout.Down, true
+	}
+	return shrinkDirection(key)
 }
 
 // shrinkDirection maps HJKL to the side whose edge moves inward.

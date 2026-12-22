@@ -133,3 +133,25 @@ func TestMoveTargetWalksFromTarget(t *testing.T) {
 		t.Fatalf("panes after move = %v, want ends of %v swapped", got, ids)
 	}
 }
+
+func TestMovePaneBesideTarget(t *testing.T) {
+	h := newHarness(t, 180, 41)
+	h.press("m", "m", "m", "esc", "ctrl+w", "g", "esc") // a | b | c
+	ids := h.app.tree.Panes()
+	h.app.tree.SetFocus(ids[2])
+
+	h.press("ctrl+w", "m", "J")
+	if !strings.Contains(h.screen(), "select a target") {
+		t.Fatal("moving without a target not reported")
+	}
+
+	h.press("h", "h", "shift+down") // put c below a
+	r := h.rects()
+	a, b, c := r[ids[0]], r[ids[1]], r[ids[2]]
+	if a.X != c.X || c.Y != a.Y+a.H || b.H != 40 || h.app.tree.Focus() != ids[2] || h.app.moveTarget != nil {
+		t.Fatalf("rects %v, focus %d", r, h.app.tree.Focus())
+	}
+	if h.app.mode != ModeMove {
+		t.Fatalf("mode = %s", h.app.mode.Label())
+	}
+}

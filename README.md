@@ -149,13 +149,16 @@ shows the current mode and its keys. `Esc` or `Enter` returns to Normal mode
 | Normal | | keys go to the focused pane · `n` stream picker · `Tab` / `Shift+Tab` cycle focus · `c` copy · `q` or `Ctrl+c` quit |
 | Pane | `Ctrl+w` | `←↓↑→` / `hjkl` move focus · `x` close · `f` zoom · `t` flip split direction · `g` arrange as grid · `c` copy · `r` Resize mode · `m` Move mode |
 | Resize | `r` in Pane mode | `←↓↑→` / `hjkl` grow toward a side · `HJKL` shrink · `+` or `=` / `-` grow / shrink |
-| Move | `m` in Pane mode | `←↓↑→` / `hjkl` select a swap target · `Tab` select the next pane · `Enter` swap the focused pane with the target |
+| Move | `m` in Pane mode | `←↓↑→` / `hjkl` select a swap target · `Tab` select the next pane · `Enter` swap the focused pane with the target · `Shift+←↓↑→` / `HJKL` put the focused pane on that side of the target |
 
 In Move mode the focused pane is the one being moved and has a magenta
 border. The arrow keys select a swap target, starting from the current target,
 so you can walk several panes away; it is shown with an orange border.
-Nothing moves until `Enter` swaps the two panes. You stay in Move mode for
-further moves, and `Esc` leaves without swapping.
+Nothing moves until `Enter` swaps the two panes. Instead of swapping,
+`Shift+←↓↑→` (or `HJKL`) takes the focused pane out of its place and puts it
+on that side of the target, which then shares its space with it. For example,
+select the pane above and press `Shift+↓` to stack a full-height pane under it.
+You stay in Move mode for further moves, and `Esc` leaves without moving.
 
 `Ctrl+w` also leaves any mode. The key scheme avoids zellij's and tmux's
 default bindings, so rtp-monitor runs inside either without conflicts.

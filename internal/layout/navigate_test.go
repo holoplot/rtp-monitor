@@ -83,3 +83,43 @@ func TestSwapNext(t *testing.T) {
 		t.Fatal("SwapNext() with one pane = true")
 	}
 }
+
+func TestMovePaneBelowTarget(t *testing.T) {
+	// 1 | 2 | 3 → move 3 below 1: (1 / 3) | 2
+	tr := New(1)
+	tr.SetArea(Rect{0, 0, 120, 40})
+	_ = tr.Split(1, 2, SplitHorizontal)
+	_ = tr.Split(2, 3, SplitHorizontal)
+
+	if err := tr.MovePane(3, 1, Down); err != nil {
+		t.Fatal(err)
+	}
+	r := tr.Rects()
+	if r[1] != (Rect{0, 0, 60, 20}) || r[3] != (Rect{0, 20, 60, 20}) || r[2] != (Rect{60, 0, 60, 40}) {
+		t.Fatalf("rects = %v", r)
+	}
+	if tr.Focus() != 1 {
+		t.Fatalf("focus = %d", tr.Focus())
+	}
+}
+
+func TestMovePaneNoRoomRestores(t *testing.T) {
+	tr := New(1)
+	tr.SetArea(Rect{0, 0, 120, 8})
+	_ = tr.Split(1, 2, SplitHorizontal)
+	before := tr.Rects()
+	if err := tr.MovePane(2, 1, Down); err != ErrNoRoom {
+		t.Fatalf("err = %v, want ErrNoRoom", err)
+	}
+	for id, r := range before {
+		if tr.Rects()[id] != r {
+			t.Fatalf("layout changed: %v", tr.Rects())
+		}
+	}
+	if err := tr.MovePane(2, 1, Left); err != nil {
+		t.Fatal(err)
+	}
+	if tr.Rects()[2].X != 0 {
+		t.Fatalf("pane 2 not left: %v", tr.Rects())
+	}
+}

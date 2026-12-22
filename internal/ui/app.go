@@ -266,10 +266,16 @@ func (a *App) resizeModeKey(key string) {
 	}
 }
 
-// moveModeKey selects the swap target for the focused pane: arrows pick the
+// moveModeKey selects the target for the focused pane: arrows pick the
 // neighbour of the current target (or of the focused pane), Tab the next pane
 // in tree order. Selecting the focused pane itself clears the target.
+// Shift+arrows (or HJKL) move the focused pane to that side of the target.
 func (a *App) moveModeKey(key string) {
+	if d, ok := moveDirection(key); ok {
+		a.dockMove(d)
+		return
+	}
+
 	from := a.tree.Focus()
 	if a.moveTarget != nil && a.tree.Contains(*a.moveTarget) {
 		from = *a.moveTarget
@@ -297,6 +303,22 @@ func (a *App) moveModeKey(key string) {
 	} else {
 		a.moveTarget = &to
 	}
+}
+
+// dockMove takes the focused pane out of its place and puts it on side d of
+// the selected target. Focus stays on the moved pane; the target is cleared.
+func (a *App) dockMove(d layout.Direction) {
+	if a.moveTarget == nil || !a.tree.Contains(*a.moveTarget) {
+		a.moveTarget = nil
+		a.setStatus("select a target with the arrow keys first")
+		return
+	}
+	target := *a.moveTarget
+	if err := a.tree.MovePane(a.tree.Focus(), target, d); err != nil {
+		a.setStatus(err.Error())
+		return
+	}
+	a.moveTarget = nil
 }
 
 // commitMove swaps the focused pane with the selected target. Focus follows

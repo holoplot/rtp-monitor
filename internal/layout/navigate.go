@@ -102,3 +102,58 @@ func (t *Tree) swapPanes(a, b PaneID) {
 func overlap(a, al, b, bl int) int {
 	return max(0, min(a+al, b+bl)-max(a, b))
 }
+
+// MovePane takes pane id out of its place (its sibling takes over the space)
+// and puts it next to pane target on side d, sharing target's space evenly.
+// Focus is unchanged and zoom is left. If a pane would end up too small, the
+// tree is left as it was and ErrNoRoom is returned.
+func (t *Tree) MovePane(id, target PaneID, d Direction) error {
+	if id == target || t.find(id) == nil || t.find(target) == nil {
+		return ErrUnknownPane
+	}
+
+	saved := cloneNode(t.root, nil)
+	n := t.find(id)
+	if p := n.parent; p != nil {
+		sibling := p.first
+		if sibling == n {
+			sibling = p.second
+		}
+		t.replace(p, sibling)
+	}
+
+	tn := t.find(target)
+	moved := &node{pane: id}
+	stay := &node{pane: target}
+	tn.split, tn.ratio = SplitHorizontal, 0.5
+	if d == Up || d == Down {
+		tn.split = SplitVertical
+	}
+	if d == Left || d == Up {
+		tn.first, tn.second = moved, stay
+	} else {
+		tn.first, tn.second = stay, moved
+	}
+	moved.parent, stay.parent = tn, tn
+	t.relayout()
+
+	if !t.fits() {
+		t.root = saved
+		t.relayout()
+		return ErrNoRoom
+	}
+	t.zoomed = false
+	return nil
+}
+
+func cloneNode(n, parent *node) *node {
+	if n == nil {
+		return nil
+	}
+	c := &node{parent: parent, pane: n.pane, split: n.split, ratio: n.ratio}
+	if !n.leaf() {
+		c.first = cloneNode(n.first, c)
+		c.second = cloneNode(n.second, c)
+	}
+	return c
+}
