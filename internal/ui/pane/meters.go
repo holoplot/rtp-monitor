@@ -187,20 +187,21 @@ func levelsDB(squares []float64) (rms, peak float64) {
 func dbToFraction(db float64) float64 { return clamp01((db + 100) / 100) }
 
 // dbScale renders dB labels positioned like the meter bars below them.
+// Labels that would touch a neighbour are left out; "0dB" always shows at
+// the right end.
 func dbScale(width int) string {
 	scale := []rune(strings.Repeat(" ", width))
-	for _, db := range []float64{-100, -80, -60, -40, -20, -10, -6, -3, 0} {
+	zero := max(width-3, 0)
+	copy(scale[zero:], []rune("0dB"))
+	next := 0
+	for _, db := range []float64{-100, -80, -60, -40, -20, -10, -6, -3} {
+		label := []rune(strconv.Itoa(int(db)))
 		pos := min(int(dbToFraction(db)*float64(width)), width-1)
-		label := strconv.Itoa(int(db))
-		if db == 0 {
-			label = "0dB"
-			pos = max(width-len(label), 0)
+		if pos < next || pos+len(label) >= zero {
+			continue
 		}
-		for j, r := range label {
-			if pos+j < len(scale) {
-				scale[pos+j] = r
-			}
-		}
+		copy(scale[pos:], label)
+		next = pos + len(label) + 1
 	}
 	return string(scale)
 }

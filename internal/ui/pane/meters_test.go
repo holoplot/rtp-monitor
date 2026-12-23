@@ -82,3 +82,20 @@ func TestMetersUnsupportedEncoding(t *testing.T) {
 		t.Error("missing unsupported encoding message")
 	}
 }
+
+func TestDBScaleLabelsDoNotTouch(t *testing.T) {
+	for _, w := range []int{10, 40, 66, 80, 147, 200} {
+		scale := dbScale(w)
+		if n := len([]rune(scale)); n != w {
+			t.Fatalf("width %d: %d cells", w, n)
+		}
+		if !strings.HasSuffix(scale, "0dB") {
+			t.Errorf("width %d: %q lacks 0dB at the end", w, scale)
+		}
+		for _, f := range strings.Fields(scale) {
+			if strings.Count(f, "-") > 1 || strings.Contains(f, "-") && strings.HasSuffix(f, "dB") {
+				t.Errorf("width %d: labels run together in %q", w, f)
+			}
+		}
+	}
+}
