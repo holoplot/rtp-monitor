@@ -21,6 +21,7 @@ const (
 	KindRecord
 	KindFPGA
 	KindSpectrum
+	KindSpectrogram
 )
 
 func (k Kind) String() string {
@@ -39,6 +40,8 @@ func (k Kind) String() string {
 		return "FPGA RX"
 	case KindSpectrum:
 		return "Spectrum"
+	case KindSpectrogram:
+		return "Spectrogram"
 	default:
 		return "Unknown"
 	}

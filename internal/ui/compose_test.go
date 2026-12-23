@@ -49,3 +49,17 @@ func TestOfflinePaneGreyedOut(t *testing.T) {
 		}
 	}
 }
+
+func TestPickerHelpKeepsEssentialKeys(t *testing.T) {
+	h := newHarness(t, 80, 30)
+	h.press("m") // a pane, so esc closes the picker
+	bar := ansi.Strip(h.app.renderStatusBar())
+	if !strings.HasSuffix(strings.TrimRight(bar, " "), "c copy SDP · esc close · q quit") || !strings.Contains(bar, "…") {
+		t.Errorf("narrow bar %q", bar)
+	}
+
+	h = newHarness(t, 200, 30)
+	if bar := ansi.Strip(h.app.renderStatusBar()); !strings.Contains(bar, "w spectrogram · c copy SDP · q quit") {
+		t.Errorf("wide bar %q", bar)
+	}
+}

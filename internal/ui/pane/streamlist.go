@@ -23,7 +23,7 @@ type StreamList struct {
 var openKeys = map[string]Kind{
 	"m": KindMeters, "R": KindRecord, "d": KindDetails,
 	"s": KindSDP, "r": KindRTCP, "f": KindFPGA,
-	"a": KindSpectrum,
+	"a": KindSpectrum, "w": KindSpectrogram,
 }
 
 // NewStreamList returns an empty stream list. FPGA RX panes can only be

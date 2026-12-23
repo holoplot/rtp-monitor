@@ -128,7 +128,7 @@ func (a *App) renderStatusBar() string {
 	label, bg, help := a.mode.Label(), a.mode.Color(), a.mode.Help()
 	switch {
 	case a.picker:
-		label, bg, help = "STREAMS", theme.UI.ModePicker, a.pickerHelp()
+		label, bg = "STREAMS", theme.UI.ModePicker
 	case a.tree.Zoomed():
 		help = "ZOOM · " + help
 	}
@@ -143,19 +143,28 @@ func (a *App) renderStatusBar() string {
 	}
 
 	helpW := max(a.width-lipgloss.Width(badge)-lipgloss.Width(msg), 0)
+	if a.picker {
+		help = a.pickerHelp(helpW - 1)
+	}
 	bar := lipgloss.NewStyle().Foreground(theme.UI.StatusBarFg).Background(theme.UI.StatusBarBg)
 
 	return pane.Fit(badge+bar.Render(pane.Fit(" "+help, helpW, 1))+msg, a.width, 1)
 }
 
-func (a *App) pickerHelp() string {
-	help := "m meters · R record · d details · s SDP · r RTCP · a spectrum"
+// pickerHelp lists the picker's keys in at most w cells. The pane types are
+// shortened first, so that copy, close and quit always stay visible.
+func (a *App) pickerHelp(w int) string {
+	kinds := "m meters · R record · d details · s SDP · r RTCP · a spectrum · w spectrogram"
 	if a.opts.FPGA {
-		help += " · f FPGA"
+		kinds += " · f FPGA"
 	}
-	help += " · c copy SDP"
+	rest := " · c copy SDP"
 	if len(a.panes) > 0 {
-		help += " · esc close"
+		rest += " · esc close"
 	}
-	return help + " · q quit"
+	rest += " · q quit"
+	if room := w - ansi.StringWidth(rest); ansi.StringWidth(kinds) > room {
+		kinds = ansi.Truncate(kinds, max(room, 1), "…")
+	}
+	return kinds + rest
 }
