@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rtp-monitor: see inside your AES67 and RTP audio streams</title>
+<meta name="description" content="A terminal monitor for AES67, Ravenna and other RTP audio streams: discovery, meters, spectrum, oscilloscope, tone analysis, glitch detection and WAV recording in a tiling terminal UI.">
+<meta property="og:title" content="rtp-monitor">
+<meta property="og:description" content="See inside your AES67 and RTP audio streams, right in the terminal.">
+<meta property="og:image" content="img/hero.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1b26'/%3E%3Cpath d='M5 20h3v-6h3v10h3V8h3v14h3v-9h3v5h3' fill='none' stroke='%239ece6a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #13141c;
+  --bg-2: #1a1b26;
+  --panel: #1f2335;
+  --line: #2f3449;
+  --text: #c0caf5;
+  --muted: #8b93b8;
+  --green: #9ece6a;
+  --cyan: #7dcfff;
+  --blue: #7aa2f7;
+  --magenta: #bb9af7;
+  --orange: #ff9e64;
+  --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, kbd { font-family: var(--mono); font-size: .9em; }
+kbd {
+  display: inline-block;
+  padding: .05em .45em;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--bg-2);
+  color: var(--text);
+  white-space: nowrap;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+/* nav */
+nav {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(19, 20, 28, .82);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(47, 52, 73, .6);
+}
+nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+.logo { font: 600 18px var(--mono); color: var(--text); display: flex; align-items: center; gap: 10px; }
+.logo:hover { text-decoration: none; }
+.logo svg { width: 26px; height: 26px; }
+nav .links { margin-left: auto; display: flex; gap: 24px; font-size: 15px; }
+nav .links a { color: var(--muted); }
+nav .links a:hover { color: var(--text); text-decoration: none; }
+
+/* hero */
+header.hero { position: relative; overflow: hidden; padding: 88px 0 40px; text-align: center; }
+header.hero::before {
+  content: ""; position: absolute; inset: -40% -20% auto; height: 760px; z-index: -1;
+  background:
+    radial-gradient(closest-side at 30% 50%, rgba(122, 162, 247, .20), transparent),
+    radial-gradient(closest-side at 70% 40%, rgba(187, 154, 247, .16), transparent),
+    radial-gradient(closest-side at 50% 80%, rgba(158, 206, 106, .10), transparent);
+}
+.eyebrow {
+  display: inline-block; margin-bottom: 22px; padding: 4px 14px;
+  border: 1px solid var(--line); border-radius: 999px;
+  font: 13px var(--mono); color: var(--muted); background: rgba(31, 35, 53, .6);
+}
+.eyebrow b { color: var(--green); font-weight: 500; }
+h1 {
+  margin: 0 auto; max-width: 900px;
+  font-size: clamp(38px, 6vw, 68px); line-height: 1.05; letter-spacing: -.03em; font-weight: 750;
+}
+h1 .grad {
+  background: linear-gradient(90deg, var(--green), var(--cyan) 45%, var(--magenta));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.lede { max-width: 720px; margin: 24px auto 0; font-size: 20px; color: var(--muted); }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 36px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 22px; border-radius: 10px; font-weight: 600; font-size: 16px;
+  border: 1px solid var(--line); color: var(--text); background: var(--panel);
+  transition: transform .15s, border-color .15s;
+}
+.btn:hover { text-decoration: none; transform: translateY(-1px); border-color: var(--blue); }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #10121a; }
+.btn svg { width: 18px; height: 18px; }
+
+.install {
+  display: inline-flex; align-items: center; gap: 14px; margin-top: 28px;
+  padding: 10px 10px 10px 18px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg-2); font: 15px var(--mono); color: var(--text);
+}
+.install .prompt { color: var(--green); user-select: none; }
+.copy {
+  border: 1px solid var(--line); border-radius: 7px; background: var(--panel);
+  color: var(--muted); font: 13px var(--sans); padding: 5px 10px; cursor: pointer;
+}
+.copy:hover { color: var(--text); border-color: var(--blue); }
+
+.shot { display: block; width: 100%; height: auto; }
+.hero-shot { margin: 48px auto 0; max-width: 1180px; padding: 0 12px; }
+.hero-shot img { filter: drop-shadow(0 40px 80px rgba(0, 0, 0, .55)); }
+
+/* sections */
+section { padding: 96px 0; }
+section.alt { background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+h2 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -.02em; line-height: 1.15; margin: 0 0 16px; }
+.section-head { max-width: 720px; margin-bottom: 52px; }
+.section-head p { color: var(--muted); font-size: 19px; margin: 0; }
+.kicker { font: 13px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--green); margin-bottom: 10px; }
+
+/* feature grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.card {
+  padding: 26px; border: 1px solid var(--line); border-radius: 14px;
+  background: linear-gradient(180deg, rgba(31, 35, 53, .9), rgba(26, 27, 38, .9));
+}
+.card h3 { margin: 14px 0 8px; font-size: 18px; }
+.card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+.icon {
+  width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+  background: rgba(122, 162, 247, .12); color: var(--blue);
+}
+.icon svg { width: 22px; height: 22px; }
+.icon.g { background: rgba(158, 206, 106, .12); color: var(--green); }
+.icon.m { background: rgba(187, 154, 247, .12); color: var(--magenta); }
+.icon.o { background: rgba(255, 158, 100, .12); color: var(--orange); }
+.icon.c { background: rgba(125, 207, 255, .12); color: var(--cyan); }
+
+/* showcase rows */
+.row { display: grid; grid-template-columns: 1fr 1.35fr; gap: 56px; align-items: center; }
+.row + .row { margin-top: 110px; }
+.row.flip { grid-template-columns: 1.35fr 1fr; }
+.row.flip .text { order: 2; }
+.row .text h3 { font-size: 28px; letter-spacing: -.01em; margin: 0 0 14px; }
+.row .text p { color: var(--muted); margin: 0 0 14px; }
+.row ul { padding: 0; margin: 18px 0 0; list-style: none; }
+.row li { position: relative; padding-left: 22px; margin: 8px 0; color: var(--text); font-size: 16px; }
+.row li::before { content: "›"; position: absolute; left: 4px; color: var(--green); font-weight: 700; }
+.row img { filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .5)); }
+
+/* events table */
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+td:first-child { font-family: var(--mono); color: var(--orange); white-space: nowrap; }
+.events { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
+.events tr:last-child td { border-bottom: 0; }
+
+/* keys */
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+.keys .card h3 { margin-top: 0; display: flex; align-items: center; gap: 10px; }
+.keys .badge { font: 600 12px var(--mono); padding: 2px 8px; border-radius: 5px; color: #10121a; }
+.keys dl { margin: 14px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 15px; }
+.keys dt { text-align: right; }
+.keys dd { margin: 0; color: var(--muted); }
+
+/* install */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+pre {
+  margin: 12px 0 0; padding: 18px 20px; overflow-x: auto;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+  font: 14.5px/1.7 var(--mono); color: var(--text);
+}
+pre .c { color: #565f89; }
+.steps pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+pre .p { color: var(--green); user-select: none; }
+
+footer { padding: 48px 0 64px; color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; }
+
+/* lightbox */
+.zoom { cursor: zoom-in; }
+dialog {
+  max-width: 96vw; max-height: 94vh; padding: 0; border: 0; background: transparent;
+}
+dialog::backdrop { background: rgba(8, 9, 14, .88); backdrop-filter: blur(4px); }
+dialog img { display: block; max-width: 96vw; max-height: 94vh; cursor: zoom-out; }
+
+@media (max-width: 860px) {
+  nav .links { display: none; }
+  .row, .row.flip { grid-template-columns: 1fr; gap: 28px; }
+  .row.flip .text { order: 0; }
+  .row + .row { margin-top: 72px; }
+  section { padding: 72px 0; }
+  .install { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1f2335"/><path d="M5 20h3v-6h3v10h3V8h3v14h3v-9h3v5h3" fill="none" stroke="#9ece6a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      rtp-monitor
+    </a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#panes">Panes</a>
+      <a href="#glitches">Glitches</a>
+      <a href="#keys">Keys</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/holoplot/rtp-monitor">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow"><b>●</b> AES67 · Ravenna · RTP · open source</div>
+    <h1>See inside your <span class="grad">audio&#8209;over&#8209;IP streams</span>, right in the terminal.</h1>
+    <p class="lede">rtp-monitor finds the RTP streams on your network, subscribes to them and shows what is in them: levels, spectrum, waveform, tone measurements, glitches and transport faults, side by side.</p>
+    <div class="cta">
+      <a class="btn primary" href="#install">Get started</a>
+      <a class="btn" href="https://github.com/holoplot/rtp-monitor">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+    <div class="install">
+      <span><span class="prompt">$ </span><span id="cmd">go install github.com/holoplot/rtp-monitor@latest</span></span>
+      <button class="copy" data-copy="cmd">Copy</button>
+    </div>
+  </div>
+  <div class="hero-shot">
+    <img class="shot zoom" src="img/hero.png" width="3133" height="2028" alt="rtp-monitor showing meters, a spectrogram, a spectrum analyzer and an oscilloscope in a 2×2 grid of panes">
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Features</div>
+      <h2>One tool from discovery to the last sample.</h2>
+      <p>Everything you reach for when a stream sounds wrong, or when you need to prove it doesn't.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="icon c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
+        <h3>Discovery</h3>
+        <p>Streams announced via SAP or mDNS show up by themselves. Static SDP files work too.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="18" height="8" rx="1.5"/></svg></div>
+        <h3>Tiling panes</h3>
+        <p>Each pane is bound to one stream. Split, stack, swap, resize, zoom, or arrange everything as an even grid.</p>
+      </div>
+      <div class="card">
+        <div class="icon g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V12M9 20V6M14 20v-9M19 20V4"/></svg></div>
+        <h3>Meters</h3>
+        <p>Live peak meters with peak hold for every channel of a stream, from −100 to 0 dBFS.</p>
+      </div>
+      <div class="card">
+        <div class="icon m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0"/></svg></div>
+        <h3>Audio analysis</h3>
+        <p>Spectrum analyzer, spectrogram, oscilloscope and a test tone analyzer with frequency to the millihertz, THD, THD+N and SNR.</p>
+      </div>
+      <div class="card">
+        <div class="icon o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h5l2-7 3 14 2-7h8"/></svg></div>
+        <h3>Glitch detection</h3>
+        <p>Clicks, dropouts, replayed packets and clipping in program material, next to packet loss, reordering and timestamp jumps.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></div>
+        <h3>WAV recording</h3>
+        <p>Record any number of streams at once. Recordings survive format changes and split before the 4 GiB WAV limit.</p>
+      </div>
+      <div class="card">
+        <div class="icon c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <h3>PTP and RTCP</h3>
+        <p>PTP time transmitters and their equivalent RTP timestamp in the stream details, plus a per-stream RTCP log.</p>
+      </div>
+      <div class="card">
+        <div class="icon g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5-5-5M12 19h8"/></svg></div>
+        <h3>Headless mode</h3>
+        <p>No UI needed: log streams appearing and disappearing, and report packet rates and sequence errors for automation.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="panes" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Panes</div>
+      <h2>Arrange it the way you think.</h2>
+      <p>Watch the meters of one stream while you record two others and keep an eye on the spectrum of a fourth.</p>
+    </div>
+
+    <div class="row">
+      <div class="text">
+        <h3>The stream picker</h3>
+        <p>Every discovered stream in one floating list. Select a stream and press a key to open a pane for it. The picker stays open, so you can open several in a row.</p>
+        <ul>
+          <li><kbd>m</kbd> meters · <kbd>R</kbd> record · <kbd>d</kbd> details · <kbd>s</kbd> SDP</li>
+          <li><kbd>a</kbd> spectrum · <kbd>w</kbd> spectrogram · <kbd>t</kbd> tone · <kbd>o</kbd> scope</li>
+          <li><kbd>g</kbd> glitches · <kbd>r</kbd> RTCP · <kbd>c</kbd> copy the SDP</li>
+        </ul>
+      </div>
+      <img class="shot zoom" src="img/picker.png" width="3133" height="2028" alt="The stream picker floating over a grid of panes">
+    </div>
+
+    <div class="row flip">
+      <div class="text">
+        <h3>Move, stack, swap</h3>
+        <p>Modes keep the keys short, like in zellij. In Move mode the pane you move turns magenta and the arrow keys walk an orange target across the layout. <kbd>Enter</kbd> swaps the two; <kbd>Shift</kbd>+arrow puts the pane on that side of the target instead.</p>
+        <ul>
+          <li><kbd>g</kbd> arranges all panes as an even grid, e.g. 3×2</li>
+          <li>Drag borders to resize, drag title bars to swap</li>
+          <li>Panes survive their stream disappearing and reattach</li>
+        </ul>
+      </div>
+      <img class="shot zoom" src="img/move.png" width="3132" height="2028" alt="Move mode with a magenta moving pane and an orange swap target">
+    </div>
+
+    <div class="row">
+      <div class="text">
+        <h3>Measure a test tone</h3>
+        <p>The tone analyzer reads frequency to a thousandth of a hertz from the phase advance between two FFTs, so clock offsets and drift show up in ppm. A 7-term Blackman-Harris window keeps leakage below −180 dB, deep enough for 24-bit audio.</p>
+        <ul>
+          <li>Level, THD, THD+N, SNR and harmonics 2 to 10</li>
+          <li>Minimum and maximum since the last reset</li>
+          <li>Spectrum: 8192-point FFT, 20 Hz to Nyquist, peak hold</li>
+        </ul>
+      </div>
+      <img class="shot zoom" src="img/tone.png" width="2352" height="1644" alt="Tone analyzer measuring a 1 kHz reference tone above its spectrum">
+    </div>
+  </div>
+</section>
+
+<section id="glitches">
+  <div class="wrap">
+    <div class="row flip">
+      <div class="text">
+        <div class="kicker">Glitch detector</div>
+        <h3>Find the click before your audience does.</h3>
+        <p>The glitch detector watches every channel of every source and logs faults in the audio with the RTP sequence number and the sample within the packet, next to the transport faults of the same moment. A click at the moment of a lost packet points at the network; a click without one, at the sender.</p>
+        <p>It works on program material and needs no test signal. Clicks are found with linear prediction, forwards and backwards, against the local level of the signal, so drum hits and changes in the material don't count.</p>
+      </div>
+      <img class="shot zoom" src="img/glitches.png" width="2664" height="1516" alt="Glitch detector logging lost packets, dropouts and clicks above the meters of the same stream">
+    </div>
+    <div class="events">
+      <table>
+        <thead><tr><th>Event</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>LOSS</td><td>Packets missing from the sequence</td></tr>
+          <tr><td>REORDER</td><td>A packet older than the last one, i.e. late</td></tr>
+          <tr><td>DUPLICATE</td><td>The same packet twice, e.g. when two interfaces receive it</td></tr>
+          <tr><td>TS JUMP</td><td>The RTP timestamp does not continue from the previous packet</td></tr>
+          <tr><td>REPEAT</td><td>Packets identical to earlier ones, as when a sender replays its buffer</td></tr>
+          <tr><td>DROPOUT</td><td>A run of exact zeros (1 to 200 ms) right after audio</td></tr>
+          <tr><td>CLICK</td><td>A spike the signal cannot explain</td></tr>
+          <tr><td>CLIP</td><td>Three or more samples in a row at full scale</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="keys" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Keys</div>
+      <h2>Modal, like zellij. Out of the way of tmux.</h2>
+      <p>The status bar always shows the current mode and its keys. <kbd>Esc</kbd> returns to Normal mode, and the key scheme avoids the default bindings of zellij and tmux, so rtp-monitor runs inside either.</p>
+    </div>
+    <div class="keys">
+      <div class="card">
+        <h3><span class="badge" style="background:var(--green)">NORMAL</span></h3>
+        <dl>
+          <dt><kbd>n</kbd></dt><dd>stream picker</dd>
+          <dt><kbd>Tab</kbd></dt><dd>cycle focus</dd>
+          <dt><kbd>c</kbd></dt><dd>copy the pane's content</dd>
+          <dt><kbd>Ctrl+w</kbd></dt><dd>Pane mode</dd>
+          <dt><kbd>q</kbd></dt><dd>quit</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3><span class="badge" style="background:var(--blue)">PANE</span></h3>
+        <dl>
+          <dt><kbd>←↓↑→</kbd></dt><dd>move focus</dd>
+          <dt><kbd>f</kbd></dt><dd>zoom</dd>
+          <dt><kbd>t</kbd></dt><dd>flip split direction</dd>
+          <dt><kbd>g</kbd></dt><dd>arrange as grid</dd>
+          <dt><kbd>x</kbd></dt><dd>close</dd>
+          <dt><kbd>r</kbd> <kbd>m</kbd></dt><dd>Resize / Move mode</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3><span class="badge" style="background:var(--orange)">RESIZE</span></h3>
+        <dl>
+          <dt><kbd>←↓↑→</kbd></dt><dd>grow toward a side</dd>
+          <dt><kbd>HJKL</kbd></dt><dd>shrink from a side</dd>
+          <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>grow / shrink</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3><span class="badge" style="background:var(--magenta)">MOVE</span></h3>
+        <dl>
+          <dt><kbd>←↓↑→</kbd></dt><dd>select a target</dd>
+          <dt><kbd>Tab</kbd></dt><dd>next pane as target</dd>
+          <dt><kbd>Enter</kbd></dt><dd>swap with the target</dd>
+          <dt><kbd>⇧</kbd> <kbd>←↓↑→</kbd></dt><dd>dock beside the target</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Install</div>
+      <h2>Up and running in a minute.</h2>
+      <p>A single static binary for Linux, macOS and Windows.</p>
+    </div>
+    <div class="steps">
+      <div class="card">
+        <h3>With Go</h3>
+        <p>Requires Go 1.26 or later.</p>
+<pre><span class="p">$ </span>go install github.com/holoplot/rtp-monitor@latest
+<span class="p">$ </span>rtp-monitor</pre>
+      </div>
+      <div class="card">
+        <h3>Prebuilt binaries</h3>
+        <p>Linux and macOS (amd64, arm64) and Windows (amd64) on the <a href="https://github.com/holoplot/rtp-monitor/releases">releases page</a>.</p>
+<pre><span class="p">$ </span>tar xzf rtp-monitor-*-linux-amd64.tar.gz
+<span class="p">$ </span>./rtp-monitor-*-linux-amd64</pre>
+      </div>
+      <div class="card">
+        <h3>Usage</h3>
+        <p>Pick interfaces, load SDP files, record, or go headless.</p>
+<pre><span class="p">$ </span>rtp-monitor --interface eth1 \
+    --sdp studio.sdp --wav ~/rec
+<span class="c"># no UI, log and report</span>
+<span class="p">$ </span>rtp-monitor --headless</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>rtp-monitor by <a href="https://holoplot.com">HOLOPLOT</a> · MIT License</span>
+    <span><a href="https://github.com/holoplot/rtp-monitor">Source</a> · <a href="https://github.com/holoplot/rtp-monitor/releases">Releases</a> · <a href="https://github.com/holoplot/rtp-monitor/issues">Issues</a></span>
+  </div>
+</footer>
+
+<dialog id="lightbox"><img alt=""></dialog>
+
+<script>
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var text = document.getElementById(b.dataset.copy).textContent;
+    navigator.clipboard.writeText(text).then(function () {
+      b.textContent = 'Copied';
+      setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+    });
+  });
+});
+var box = document.getElementById('lightbox');
+var boxImg = box.querySelector('img');
+document.querySelectorAll('img.zoom').forEach(function (img) {
+  img.addEventListener('click', function () {
+    boxImg.src = img.src;
+    boxImg.alt = img.alt;
+    box.showModal();
+  });
+});
+box.addEventListener('click', function () { box.close(); });
+</script>
+</body>
+</html>

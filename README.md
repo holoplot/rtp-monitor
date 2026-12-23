@@ -2,35 +2,62 @@
 ![Go](https://img.shields.io/badge/Go-1.26-blue)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-blue)
 
-# RTP Stream Monitor
+# rtp-monitor
 
-A Go application for monitoring and tracking the availability of Real-time Transport Protocol (RTP) streams in your network. The application discovers and displays stream information by subscribing to the actual stream data.
+**A terminal monitor for AES67, Ravenna and other RTP audio streams.**
+It finds the streams on your network, subscribes to them and shows what is
+in them: levels, spectrum, waveform, test tone measurements, glitches and
+transport faults, side by side in a tiling terminal UI. It can record any
+stream to WAV and runs headless for logging.
+
+![rtp-monitor with meters, spectrogram, spectrum and oscilloscope panes](site/img/hero.png)
 
 ## Features
 
-- **Tiling Terminal UI**: zellij-style panes, each bound to one stream, that you can add, move, resize, zoom, arrange as a grid and close
-- **Headless Mode**: Command-line monitoring without UI for automation and logging
-- **Stream Discovery**: Discover streams via mDNS, SAP, or static SDP files
-- **Live VU Meters**: Real-time audio level visualization
-- **Audio analysis**: Spectrum analyzer, spectrogram, test tone analyzer (frequency, level, THD, THD+N, SNR) and oscilloscope for any channel of a stream
-- **Glitch detection**: Dropouts, clicks, replayed packets and clipping on program material, logged next to packet loss and timestamp faults
-- **RTCP log**: Detailed per-stream RTCP packet analysis
-- **Real-time Updates**: Periodic refresh of stream status and statistics
-- **WAV Recording**: Record any number of streams at the same time, each in its own pane
-- **PTP Monitor**: If started with sufficient privileges, PTP time transmitters will be monitored and their equivalent RTP timestamp will be displayed in the stream details view.
-- **FPGA RX streaming**: Support for Ravenna FPGA stream receiver (only available on Linux with special hardware)
+- **Discovery**: streams announced via SAP or mDNS (Ravenna sessions), or loaded from SDP files
+- **Tiling terminal UI**: zellij-style panes, each bound to one stream, that you can add, move, stack, resize, zoom, arrange as a grid and close
+- **Meters**: live peak meters for every channel
+- **Audio analysis**: spectrum analyzer, spectrogram, test tone analyzer (frequency, level, THD, THD+N, SNR) and oscilloscope for any channel of a stream
+- **Glitch detection**: dropouts, clicks, replayed packets and clipping on program material, logged next to packet loss, reordering and timestamp faults
+- **Stream details**: SDP, packet statistics and an RTCP log per stream
+- **WAV recording**: record any number of streams at the same time, each in its own pane
+- **PTP monitor**: with sufficient privileges, PTP time transmitters are monitored and their equivalent RTP timestamp is shown in the stream details
+- **Headless mode**: command-line monitoring without UI, for automation and logging
+- **FPGA RX streaming**: support for the Ravenna FPGA stream receiver (Linux with special hardware only)
 
-## Demo
+## Quick start
 
-![Demo](demo.gif)
+```bash
+go install github.com/holoplot/rtp-monitor@latest
+rtp-monitor
+```
+
+Or download a binary for Linux, macOS or Windows from the
+[releases page](https://github.com/holoplot/rtp-monitor/releases).
+
+The stream picker opens at startup. Select a stream and press `m` for
+meters, `a` for the spectrum, `g` for the glitch detector and so on; each
+key opens a new pane. `Ctrl+w` enters Pane mode for arranging the panes.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![The stream picker](site/img/picker.png) | ![Moving a pane in Move mode](site/img/move.png) |
+| The stream picker floats over the panes | Move mode: the moving pane (magenta) and its target (orange) |
+| ![Glitch detector and meters](site/img/glitches.png) | ![Tone analyzer and spectrum](site/img/tone.png) |
+| The glitch detector catching dropouts, clicks and lost packets | Tone analyzer and spectrum of a 1 kHz reference tone |
 
 ## Installation
 
-### Prerequisites
+### Binaries
 
-- Go 1.26 or later
+Release builds for Linux (amd64, arm64), macOS (amd64, arm64) and Windows
+(amd64) are attached to each [release](https://github.com/holoplot/rtp-monitor/releases).
 
-### Build from Source
+### Build from source
+
+Requires Go 1.26 or later.
 
 ```bash
 git clone https://github.com/holoplot/rtp-monitor.git
@@ -39,7 +66,7 @@ go mod download
 go build -o rtp-monitor
 ```
 
-### Build with Make
+### Build with make
 
 The project includes a Makefile for easy development:
 
@@ -52,7 +79,7 @@ make version    # Show version information
 make release    # Build for multiple platforms
 ```
 
-### Version Information
+### Version information
 
 The application uses `git describe` to automatically determine version information:
 
@@ -75,7 +102,7 @@ make version
 
 ## Usage
 
-### Terminal User Interface
+### Terminal UI
 
 Launch the interactive terminal interface:
 
@@ -89,7 +116,7 @@ You can also load SDP files for manual stream configuration:
 ./rtp-monitor --sdp stream1.sdp --sdp stream2.sdp
 ```
 
-### Headless Mode
+### Headless mode
 
 Run in headless mode for automated monitoring without UI:
 
@@ -106,7 +133,7 @@ Run in headless mode for automated monitoring without UI:
 - Report packet rates and sequence errors periodically
 - Log when monitored streams appear or disappear
 
-### Command Line Options
+### Command line options
 
 ```bash
 Usage:
@@ -297,11 +324,11 @@ finalized on exit.
 
 ## Contributing
 
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Open a Pull Request
+Issues and pull requests are welcome. Run `make test` and `make vet` before
+sending a change.
+
+The project website is a static page in [`site/`](site/), deployed to GitHub
+Pages by [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
 
 ## License
 
