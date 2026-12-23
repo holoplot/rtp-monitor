@@ -21,6 +21,8 @@ func New(kind Kind, s *stream.Stream, ctx Context) Pane {
 		return NewRecord(s, ctx.WavFolder)
 	case KindFPGA:
 		return NewFPGA(s)
+	case KindSpectrum:
+		return NewSpectrum(s)
 	default:
 		panic(fmt.Sprintf("pane.New: unsupported kind %v", kind))
 	}

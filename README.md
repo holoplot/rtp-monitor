@@ -12,6 +12,7 @@ A Go application for monitoring and tracking the availability of Real-time Trans
 - **Headless Mode**: Command-line monitoring without UI for automation and logging
 - **Stream Discovery**: Discover streams via mDNS, SAP, or static SDP files
 - **Live VU Meters**: Real-time audio level visualization
+- **Audio analysis**: Spectrum analyzer for any channel of a stream
 - **RTCP log**: Detailed per-stream RTCP packet analysis
 - **Real-time Updates**: Periodic refresh of stream status and statistics
 - **WAV Recording**: Record any number of streams at the same time, each in its own pane
@@ -169,7 +170,7 @@ default bindings, so rtp-monitor runs inside either without conflicts.
 last pane is closed, and stays open while no pane is open.
 
 - `↑`/`k`, `↓`/`j`, `Page Up`, `Page Down`, `Home`, `End`: select a stream
-- `m`: meters · `R`: record WAV files · `d`: details · `s`: SDP · `r`: RTCP log · `f`: FPGA RX (Linux with the Ravenna FPGA device only)
+- `m`: meters · `R`: record WAV files · `d`: details · `s`: SDP · `r`: RTCP log · `a`: spectrum analyzer · `f`: FPGA RX (Linux with the Ravenna FPGA device only)
 - `c`: copy the selected stream's SDP to the clipboard
 - `Esc` or `n`: close the picker
 - `q`: quit
@@ -183,6 +184,19 @@ stays open, so you can open several panes in a row.
 - `↑`/`k`, `↓`/`j`, `Page Up`, `Page Down`, `Home`, `End`: scroll
 - `c`: copy the pane's content to the clipboard
 - `Enter`: retry after an error
+
+### Analysis panes
+
+These panes analyse one channel of one source of the stream at a time.
+
+- `←`/`h`, `→`/`l`: select the previous or next channel
+- `[`, `]`: select the previous or next source (streams with several sources only)
+- `Enter`: retry after an error
+
+**Spectrum** (`a`) shows the levels of one channel from 20 Hz to the Nyquist
+frequency on a log scale, from -120 to 0 dBFS. It uses an 8192-point FFT
+with a Hann window: 5.9 Hz per bin at 48 kHz. A full-scale sine reads 0 dB.
+Peaks are held for a second, then fall.
 
 ### Mouse
 

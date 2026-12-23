@@ -149,7 +149,7 @@ func (a *App) renderStatusBar() string {
 }
 
 func (a *App) pickerHelp() string {
-	help := "m meters · R record · d details · s SDP · r RTCP"
+	help := "m meters · R record · d details · s SDP · r RTCP · a spectrum"
 	if a.opts.FPGA {
 		help += " · f FPGA"
 	}

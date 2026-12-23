@@ -20,6 +20,7 @@ const (
 	KindRTCP
 	KindRecord
 	KindFPGA
+	KindSpectrum
 )
 
 func (k Kind) String() string {
@@ -36,6 +37,8 @@ func (k Kind) String() string {
 		return "Record"
 	case KindFPGA:
 		return "FPGA RX"
+	case KindSpectrum:
+		return "Spectrum"
 	default:
 		return "Unknown"
 	}
