@@ -96,19 +96,36 @@ func (g *Glitches) setSensitivity(i int) {
 	}
 }
 
-func (g *Glitches) View(w, h int) string { return g.renderLines(g.lines(), w, h) }
-func (g *Glitches) CopyText() string     { return ansiFree(g.lines()) }
+// View keeps the header with the counters in place and scrolls the log
+// below it.
+func (g *Glitches) View(w, h int) string {
+	head, log := g.lines()
+	if len(head) >= h {
+		return g.renderLines(head, w, h)
+	}
+	out := make([]string, len(head))
+	for i, l := range head {
+		out[i] = fitLine(l, w)
+	}
+	return strings.Join(out, "\n") + "\n" + g.renderLines(log, w, h-len(head))
+}
 
-func (g *Glitches) lines() []string {
+func (g *Glitches) CopyText() string {
+	head, log := g.lines()
+	return ansiFree(append(head, log...))
+}
+
+// lines returns the header and the log.
+func (g *Glitches) lines() (head, log []string) {
 	desc := g.stream.Description
 	threshold := clickSensitivities[g.sensitivity]
 	out := []string{fmt.Sprintf("%d channels · %d source(s) · click threshold %s× (%s dB) · +/- sensitivity · r reset",
 		desc.ChannelCount, len(desc.Sources), trimZeros(threshold), trimZeros(math.Round(20*math.Log10(threshold)*10)/10))}
 	if g.err != nil {
-		return append(out, "", fmt.Sprintf("Error creating stream receiver: %v", g.err), "Press enter to retry")
+		return out, []string{"", fmt.Sprintf("Error creating stream receiver: %v", g.err), "Press enter to retry"}
 	}
 	if !desc.CanDecode() {
-		return append(out, "", fmt.Sprintf("Unsupported encoding %q with %d channels", desc.ContentType, desc.ChannelCount))
+		return out, []string{"", fmt.Sprintf("Unsupported encoding %q with %d channels", desc.ContentType, desc.ChannelCount)}
 	}
 
 	events, counts, lost, since := g.log.snapshot()
@@ -129,12 +146,12 @@ func (g *Glitches) lines() []string {
 		"",
 	)
 	if len(events) == 0 {
-		return append(out, "No glitches.")
+		return out, []string{"No glitches."}
 	}
 	for _, e := range events {
-		out = append(out, g.formatEvent(e, int(desc.ChannelCount), len(desc.Sources)))
+		log = append(log, g.formatEvent(e, int(desc.ChannelCount), len(desc.Sources)))
 	}
-	return out
+	return out, log
 }
 
 // dcLine names the channels whose mean over the last second exceeds

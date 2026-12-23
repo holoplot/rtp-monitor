@@ -62,6 +62,22 @@ func TestGlitchesPane(t *testing.T) {
 	}
 }
 
+func TestGlitchesHeaderStaysInView(t *testing.T) {
+	p := NewGlitches(testStream())
+	p.err = nil
+	at := time.Now()
+	for i := range 50 {
+		p.log.add(glitchEvent{at: at.Add(time.Duration(i) * time.Second), kind: glitchClick, channels: []int{0}, frame: int64(i * 1000), seq: uint16(i)})
+	}
+	lines := strings.Split(ansi.Strip(p.View(140, 12)), "\n")
+	if len(lines) != 12 || !strings.HasPrefix(lines[0], "2 channels") || !strings.HasPrefix(lines[1], "Since ") {
+		t.Fatalf("header scrolled away:\n%s", strings.Join(lines, "\n"))
+	}
+	if !strings.Contains(lines[11], "seq    49") {
+		t.Errorf("log does not follow the newest event: %q", lines[11])
+	}
+}
+
 func TestChannelList(t *testing.T) {
 	for _, c := range []struct {
 		in   []int
