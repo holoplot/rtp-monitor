@@ -24,7 +24,7 @@ var openKeys = map[string]Kind{
 	"m": KindMeters, "R": KindRecord, "d": KindDetails,
 	"s": KindSDP, "r": KindRTCP, "f": KindFPGA,
 	"a": KindSpectrum, "w": KindSpectrogram, "t": KindTone,
-	"o": KindScope,
+	"o": KindScope, "g": KindGlitches,
 }
 
 // NewStreamList returns an empty stream list. FPGA RX panes can only be

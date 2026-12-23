@@ -154,7 +154,7 @@ func (a *App) renderStatusBar() string {
 // pickerHelp lists the picker's keys in at most w cells. The pane types are
 // shortened first, so that copy, close and quit always stay visible.
 func (a *App) pickerHelp(w int) string {
-	kinds := "m meters · R record · d details · s SDP · r RTCP · a spectrum · w spectrogram · t tone · o scope"
+	kinds := "m meters · R record · d details · s SDP · r RTCP · a spectrum · w spectrogram · t tone · o scope · g glitches"
 	if a.opts.FPGA {
 		kinds += " · f FPGA"
 	}

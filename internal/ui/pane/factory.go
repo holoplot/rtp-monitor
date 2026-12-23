@@ -29,6 +29,8 @@ func New(kind Kind, s *stream.Stream, ctx Context) Pane {
 		return NewTone(s)
 	case KindScope:
 		return NewScope(s)
+	case KindGlitches:
+		return NewGlitches(s)
 	default:
 		panic(fmt.Sprintf("pane.New: unsupported kind %v", kind))
 	}

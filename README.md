@@ -13,6 +13,7 @@ A Go application for monitoring and tracking the availability of Real-time Trans
 - **Stream Discovery**: Discover streams via mDNS, SAP, or static SDP files
 - **Live VU Meters**: Real-time audio level visualization
 - **Audio analysis**: Spectrum analyzer, spectrogram, test tone analyzer (frequency, level, THD, THD+N, SNR) and oscilloscope for any channel of a stream
+- **Glitch detection**: Dropouts, clicks, replayed packets and clipping on program material, logged next to packet loss and timestamp faults
 - **RTCP log**: Detailed per-stream RTCP packet analysis
 - **Real-time Updates**: Periodic refresh of stream status and statistics
 - **WAV Recording**: Record any number of streams at the same time, each in its own pane
@@ -170,7 +171,7 @@ default bindings, so rtp-monitor runs inside either without conflicts.
 last pane is closed, and stays open while no pane is open.
 
 - `↑`/`k`, `↓`/`j`, `Page Up`, `Page Down`, `Home`, `End`: select a stream
-- `m`: meters · `R`: record WAV files · `d`: details · `s`: SDP · `r`: RTCP log · `a`: spectrum analyzer · `w`: spectrogram · `t`: tone analyzer · `o`: oscilloscope · `f`: FPGA RX (Linux with the Ravenna FPGA device only)
+- `m`: meters · `R`: record WAV files · `d`: details · `s`: SDP · `r`: RTCP log · `a`: spectrum analyzer · `w`: spectrogram · `t`: tone analyzer · `o`: oscilloscope · `g`: glitch detector · `f`: FPGA RX (Linux with the Ravenna FPGA device only)
 - `c`: copy the selected stream's SDP to the clipboard
 - `Esc` or `n`: close the picker
 - `q`: quit
@@ -236,6 +237,45 @@ the left. Without a crossing it shows the latest samples and says
 - `Space`: freeze or resume the trace
 - `c`: copy the samples on screen as `ms,value` lines, time relative to the
   trigger point
+
+### Glitch detector
+
+`g` in the stream picker opens a pane that watches every channel of every
+source for faults in the audio and logs them, with the RTP sequence number
+of the packet and the sample within it, next to the transport faults of the
+same moment. A click at the moment of a lost packet points at the network; a
+click without one, at the sender. It works on program material and needs no
+test signal.
+
+| Event | Meaning |
+|---|---|
+| `LOSS` | Packets missing from the sequence |
+| `REORDER` | A packet older than the last one, i.e. late |
+| `DUPLICATE` | The same packet twice, e.g. when two interfaces receive it |
+| `TS JUMP` | The RTP timestamp does not continue from the previous packet |
+| `REPEAT` | Packets identical to earlier ones, as when a sender replays its buffer |
+| `DROPOUT` | A run of exact zeros (1 to 200 ms) right after audio |
+| `CLICK` | A spike the signal cannot explain |
+| `CLIP` | Three or more samples in a row at full scale |
+
+Clicks are found with linear prediction: each channel is predicted from its
+last 16 samples. A sample counts as a click when the prediction misses it by
+far more than the local level, predicting it backwards from the samples after
+it misses as well, and the signal is calm again a few milliseconds later. A
+change in the material is only missed going forwards, and a drum hit keeps
+the error high, so neither counts. The threshold is 14× (23 dB) the local
+level by default; `+` and `-` change it from 6× to 30×. Spikes below
+-80 dBFS are ignored.
+
+Events on every channel at once, and transport events, are highlighted: they
+point at the stream rather than the material. Repeats of one kind within
+250 ms are merged into one line with a count. The header counts events per
+type since the last reset (`r`) and names channels with a DC offset above
+-60 dBFS.
+
+Periodic test signals, such as a generated 1 kHz tone, repeat their packets
+exactly; such repetition is not reported. A replay is only reported when the
+packets before it repeated nothing.
 
 ### Mouse
 
