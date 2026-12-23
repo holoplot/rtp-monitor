@@ -23,6 +23,7 @@ const (
 	KindSpectrum
 	KindSpectrogram
 	KindTone
+	KindScope
 )
 
 func (k Kind) String() string {
@@ -45,6 +46,8 @@ func (k Kind) String() string {
 		return "Spectrogram"
 	case KindTone:
 		return "Tone"
+	case KindScope:
+		return "Oscilloscope"
 	default:
 		return "Unknown"
 	}

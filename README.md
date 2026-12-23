@@ -12,7 +12,7 @@ A Go application for monitoring and tracking the availability of Real-time Trans
 - **Headless Mode**: Command-line monitoring without UI for automation and logging
 - **Stream Discovery**: Discover streams via mDNS, SAP, or static SDP files
 - **Live VU Meters**: Real-time audio level visualization
-- **Audio analysis**: Spectrum analyzer, spectrogram and test tone analyzer (frequency, level, THD, THD+N, SNR) for any channel of a stream
+- **Audio analysis**: Spectrum analyzer, spectrogram, test tone analyzer (frequency, level, THD, THD+N, SNR) and oscilloscope for any channel of a stream
 - **RTCP log**: Detailed per-stream RTCP packet analysis
 - **Real-time Updates**: Periodic refresh of stream status and statistics
 - **WAV Recording**: Record any number of streams at the same time, each in its own pane
@@ -170,7 +170,7 @@ default bindings, so rtp-monitor runs inside either without conflicts.
 last pane is closed, and stays open while no pane is open.
 
 - `↑`/`k`, `↓`/`j`, `Page Up`, `Page Down`, `Home`, `End`: select a stream
-- `m`: meters · `R`: record WAV files · `d`: details · `s`: SDP · `r`: RTCP log · `a`: spectrum analyzer · `w`: spectrogram · `t`: tone analyzer · `f`: FPGA RX (Linux with the Ravenna FPGA device only)
+- `m`: meters · `R`: record WAV files · `d`: details · `s`: SDP · `r`: RTCP log · `a`: spectrum analyzer · `w`: spectrogram · `t`: tone analyzer · `o`: oscilloscope · `f`: FPGA RX (Linux with the Ravenna FPGA device only)
 - `c`: copy the selected stream's SDP to the clipboard
 - `Esc` or `n`: close the picker
 - `q`: quit
@@ -223,6 +223,19 @@ sidelobes stay below -180 dB, so leakage does not limit measurements of
 carries less power than everything else together, the pane reports that
 there is no steady tone. `r` resets the minimum and maximum. `c` copies the
 measurements.
+
+**Oscilloscope** (`o`) draws the waveform with braille dots (2×4 per cell)
+over a grid of ten divisions. It triggers on rising zero crossings, with a
+little hysteresis against noise, and interpolates the crossing between
+samples, so periodic signals stand still; the trigger point sits 10% from
+the left. Without a crossing it shows the latest samples and says
+"no trigger".
+
+- `+`, `-`: timebase, from 50 µs to 10 ms per division
+- `↑`/`k`, `↓`/`j`: vertical gain, from ±1 to ±0.001 of full scale
+- `Space`: freeze or resume the trace
+- `c`: copy the samples on screen as `ms,value` lines, time relative to the
+  trigger point
 
 ### Mouse
 
