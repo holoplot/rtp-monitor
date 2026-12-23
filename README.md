@@ -12,7 +12,7 @@ A Go application for monitoring and tracking the availability of Real-time Trans
 - **Headless Mode**: Command-line monitoring without UI for automation and logging
 - **Stream Discovery**: Discover streams via mDNS, SAP, or static SDP files
 - **Live VU Meters**: Real-time audio level visualization
-- **Audio analysis**: Spectrum analyzer and spectrogram for any channel of a stream
+- **Audio analysis**: Spectrum analyzer, spectrogram and test tone analyzer (frequency, level, THD, THD+N, SNR) for any channel of a stream
 - **RTCP log**: Detailed per-stream RTCP packet analysis
 - **Real-time Updates**: Periodic refresh of stream status and statistics
 - **WAV Recording**: Record any number of streams at the same time, each in its own pane
@@ -170,7 +170,7 @@ default bindings, so rtp-monitor runs inside either without conflicts.
 last pane is closed, and stays open while no pane is open.
 
 - `↑`/`k`, `↓`/`j`, `Page Up`, `Page Down`, `Home`, `End`: select a stream
-- `m`: meters · `R`: record WAV files · `d`: details · `s`: SDP · `r`: RTCP log · `a`: spectrum analyzer · `w`: spectrogram · `f`: FPGA RX (Linux with the Ravenna FPGA device only)
+- `m`: meters · `R`: record WAV files · `d`: details · `s`: SDP · `r`: RTCP log · `a`: spectrum analyzer · `w`: spectrogram · `t`: tone analyzer · `f`: FPGA RX (Linux with the Ravenna FPGA device only)
 - `c`: copy the selected stream's SDP to the clipboard
 - `Esc` or `n`: close the picker
 - `q`: quit
@@ -205,6 +205,24 @@ as lines, gaps in the audio as dark columns. `+` and `-` change the speed
 from 0.05 to 1 second per column; the bottom row shows the age of the
 columns. Each column is a 4096-point FFT (11.7 Hz per bin at 48 kHz). `c`
 copies the latest column as `Hz,dBFS` lines.
+
+**Tone** (`t`) measures a test tone, such as a 1 kHz sine from a generator:
+
+- **Frequency** to a thousandth of a hertz, from the phase advance of the
+  tone between two FFTs 2048 samples apart. With the minimum and maximum
+  since the last reset and their span in ppm, this shows clock and sample
+  rate offsets and drift.
+- **Level** in dBFS, where a full-scale sine reads 0 dB, with its minimum and
+  maximum.
+- **THD** (harmonics 2 to 10, as far as they lie below Nyquist), **THD+N**
+  and **SNR**, and the level of each harmonic relative to the fundamental.
+
+It uses an 8192-point FFT with a 7-term Blackman-Harris window, whose
+sidelobes stay below -180 dB, so leakage does not limit measurements of
+24-bit audio. The tone is the strongest component above 20 Hz; when it
+carries less power than everything else together, the pane reports that
+there is no steady tone. `r` resets the minimum and maximum. `c` copies the
+measurements.
 
 ### Mouse
 

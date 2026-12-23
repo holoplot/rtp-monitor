@@ -59,7 +59,7 @@ func TestPickerHelpKeepsEssentialKeys(t *testing.T) {
 	}
 
 	h = newHarness(t, 200, 30)
-	if bar := ansi.Strip(h.app.renderStatusBar()); !strings.Contains(bar, "w spectrogram · c copy SDP · q quit") {
+	if bar := ansi.Strip(h.app.renderStatusBar()); !strings.Contains(bar, "t tone · c copy SDP · q quit") {
 		t.Errorf("wide bar %q", bar)
 	}
 }

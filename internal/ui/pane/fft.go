@@ -51,11 +51,15 @@ func newWindow(n int, coeffs []float64, halfMain int) *window {
 	return w
 }
 
-// hannWindow is good for displays; blackmanHarrisWindow (sidelobes below
-// -92 dB) for measurements.
+// hannWindow is good for displays. blackmanHarrisWindow is the 7-term
+// Blackman-Harris window, whose sidelobes stay below -180 dB, so that
+// leakage does not limit distortion and noise measurements of 24-bit audio.
 func hannWindow(n int) *window { return newWindow(n, []float64{0.5, -0.5}, 2) }
 func blackmanHarrisWindow(n int) *window {
-	return newWindow(n, []float64{0.35875, -0.48829, 0.14128, -0.01168}, 5)
+	return newWindow(n, []float64{
+		0.27105140069342, -0.43329793923448, 0.21812299954311, -0.06592544638803,
+		0.01081174209837, -0.00077658482522, 0.00001388721735,
+	}, 8)
 }
 
 // spectrum returns the one-sided complex spectrum (len(samples)/2+1 bins) of

@@ -25,6 +25,8 @@ func New(kind Kind, s *stream.Stream, ctx Context) Pane {
 		return NewSpectrum(s)
 	case KindSpectrogram:
 		return NewSpectrogram(s)
+	case KindTone:
+		return NewTone(s)
 	default:
 		panic(fmt.Sprintf("pane.New: unsupported kind %v", kind))
 	}
