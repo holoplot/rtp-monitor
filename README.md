@@ -322,10 +322,19 @@ finalized on exit.
 - [Bubble Tea v2](https://github.com/charmbracelet/bubbletea): Terminal UI framework
 - [Lip Gloss v2](https://github.com/charmbracelet/lipgloss): Terminal styling and layout
 
-## Contributing
+## Contributions welcome!
 
-Issues and pull requests are welcome. Run `make test` and `make vet` before
-sending a change.
+rtp-monitor grows with the people who use it. Bug reports, ideas and pull
+requests are all welcome, whether it's a new pane, support for another
+device, a fix for a stream that confuses the parser, or a typo in this
+README.
+
+- **Found a bug?** [Open an issue](https://github.com/holoplot/rtp-monitor/issues)
+  with what you saw and, if you can, the stream's SDP (`c` in the stream
+  picker copies it).
+- **Have an idea?** Open an issue to talk it through before you build it.
+- **Sending a change?** Fork the repository, make your change on a branch
+  and open a pull request. Run `make test` and `make vet` first.
 
 The project website is a static page in [`site/`](site/), deployed to GitHub
 Pages by [`.github/workflows/pages.yml`](.github/workflows/pages.yml).

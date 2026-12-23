@@ -180,6 +180,20 @@ pre .c { color: #565f89; }
 .steps pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
 pre .p { color: var(--green); user-select: none; }
 
+/* contribute */
+.contrib {
+  position: relative; overflow: hidden; text-align: center;
+  padding: 64px 32px; border: 1px solid var(--line); border-radius: 20px;
+  background:
+    radial-gradient(closest-side at 20% 0%, rgba(158, 206, 106, .14), transparent),
+    radial-gradient(closest-side at 85% 100%, rgba(187, 154, 247, .16), transparent),
+    var(--bg-2);
+}
+.contrib h2 { margin-bottom: 14px; }
+.contrib > p { max-width: 640px; margin: 0 auto; color: var(--muted); font-size: 19px; }
+.contrib .grid { margin-top: 40px; text-align: left; }
+.contrib .cta { margin-top: 40px; }
+
 footer { padding: 48px 0 64px; color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; }
 
@@ -215,6 +229,7 @@ dialog img { display: block; max-width: 96vw; max-height: 94vh; cursor: zoom-out
       <a href="#glitches">Glitches</a>
       <a href="#keys">Keys</a>
       <a href="#install">Install</a>
+      <a href="#contribute">Contribute</a>
       <a href="https://github.com/holoplot/rtp-monitor">GitHub</a>
     </div>
   </div>
@@ -449,6 +464,37 @@ dialog img { display: block; max-width: 96vw; max-height: 94vh; cursor: zoom-out
     --sdp studio.sdp --wav ~/rec
 <span class="c"># no UI, log and report</span>
 <span class="p">$ </span>rtp-monitor --headless</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contribute" class="alt">
+  <div class="wrap">
+    <div class="contrib">
+      <div class="kicker">Open source</div>
+      <h2>Contributions welcome!</h2>
+      <p>rtp-monitor grows with the people who use it. A new pane, support for another device, a fix for a stream that confuses the parser, or a typo: all of it helps.</p>
+      <div class="grid">
+        <div class="card">
+          <div class="icon o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg></div>
+          <h3>Found a bug?</h3>
+          <p>Open an issue with what you saw and, if you can, the stream's SDP: <kbd>c</kbd> in the stream picker copies it.</p>
+        </div>
+        <div class="card">
+          <div class="icon m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0012 3z"/></svg></div>
+          <h3>Have an idea?</h3>
+          <p>Open an issue to talk it through before you build it. New panes and analyses are especially welcome.</p>
+        </div>
+        <div class="card">
+          <div class="icon g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4-6 3-11 6"/></svg></div>
+          <h3>Sending a change?</h3>
+          <p>Fork the repository, make your change on a branch and open a pull request. Run <code>make test</code> and <code>make vet</code> first.</p>
+        </div>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/holoplot/rtp-monitor/issues/new">Open an issue</a>
+        <a class="btn" href="https://github.com/holoplot/rtp-monitor/pulls">Pull requests</a>
       </div>
     </div>
   </div>
